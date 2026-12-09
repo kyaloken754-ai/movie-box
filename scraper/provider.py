@@ -214,130 +214,81 @@ class MovieBoxProvider:
         return Page(items=items, page=page, next_page=_number(pager.get("nextPage")) if pager.get("hasMore") else None, has_more=bool(pager.get("hasMore")))
 
     def catalog(self, name: str, page: int = 1, *, genre: str | None = None, country: str | None = None, year: str | None = None, language: str | None = None, sort: str | None = None) -> Home:
-        canonical = name.lower().strip()
-        if canonical in ("movies", "movie"):
-            queries = [
-                ("All", "trending movie", "movie"),
-                ("Teen Romance", "teen romance movie", "movie"),
-                ("Latest Movies", "latest movies", "movie"),
-                ("All Cinema", "cinema movie", "movie"),
-                ("Netflix Movies", "netflix movie", "movie"),
-                ("Kenyan Movies", "kenyan movie", "movie"),
-                ("South Africa", "south african movie", "movie"),
-                ("Disney+ Movies", "disney plus movie", "movie"),
-                ("Paramount+ Movies", "paramount plus movie", "movie"),
-                ("Action", "action movie", "movie"),
-                ("Crime", "crime movie", "movie"),
-                ("Drama", "drama movie", "movie"),
-                ("Adventure", "adventure movie", "movie"),
-                ("Comedy", "comedy movie", "movie"),
-                ("Thriller", "thriller movie", "movie"),
-                ("Romance", "romance movie", "movie"),
-                ("Sci-Fi", "sci-fi movie", "movie"),
-                ("Documentary", "documentary movie", "movie"),
-                ("Horror", "horror movie", "movie"),
-                ("Fantasy", "fantasy movie", "movie"),
-                ("Family", "family movie", "movie"),
-                ("History", "history movie", "movie"),
-                ("Mystery", "mystery movie", "movie"),
-                ("War", "war movie", "movie"),
-                ("Biography", "biography movie", "movie"),
-                ("Western", "western movie", "movie"),
-            ]
-        elif canonical in ("series", "tv", "tvshows"):
-            queries = [
-                ("New Season & Episode", "new season", "series"),
-                ("Teen Romance", "teen romance series", "series"),
-                ("Kenyan Series", "kenyan series", "series"),
-                ("South Africa", "south african series", "series"),
-                ("NETFLIX", "netflix series", "series"),
-                ("Prime Video", "prime video series", "series"),
-                ("Disney+", "disney plus series", "series"),
-                ("MAX", "hbo max series", "series"),
-                ("Paramount+", "paramount plus series", "series"),
-                ("Apple TV", "apple tv series", "series"),
-                ("Hulu", "hulu series", "series"),
-                ("Action", "action series", "series"),
-                ("Adventure", "adventure series", "series"),
-                ("Comedy", "comedy series", "series"),
-                ("Crime", "crime series", "series"),
-                ("Documentary", "documentary series", "series"),
-                ("Drama", "drama series", "series"),
-                ("Family", "family series", "series"),
-                ("Fantasy", "fantasy series", "series"),
-                ("History", "history series", "series"),
-                ("Horror", "horror series", "series"),
-                ("Mystery", "mystery series", "series"),
-                ("Romance", "romance series", "series"),
-                ("Thriller", "thriller series", "series"),
-                ("War", "war series", "series"),
-                ("Biography", "biography series", "series"),
-                ("Sci-Fi", "sci-fi series", "series"),
-                ("Reality TV", "reality tv", "series"),
-                ("Sport", "sports series", "series"),
-                ("Musical", "musical series", "series"),
-                ("Western", "western series", "series"),
-                ("All", "trending series", "series"),
-            ]
-        elif canonical == "kids":
-            queries = [
-                ("All", "kids animation", None),
-                ("Paw Patrol", "paw patrol", None),
-                ("Cartoon Movies", "cartoon movie", None),
-                ("Cartoon Series", "cartoon series", None),
-                ("Baby", "baby cartoon", None),
-                ("Age 2-6", "toddler kids", None),
-                ("Pixar", "pixar", None),
-                ("DreamWorks", "dreamworks", None),
-                ("Blue Sky Studios", "ice age blue sky", None),
-                ("Illumination", "illumination animation", None),
-                ("Disney's Full-length Animated Classics", "disney animation", None),
-                ("Toys", "toy story", None),
-                ("Kung Fu Panda", "kung fu panda", None),
-                ("Cars", "cars animation", None),
-                ("Frozen", "frozen disney", None),
-                ("Minion", "minions", None),
-                ("Peppa Pig", "peppa pig", None),
-                ("Akili Kids", "akili kids", None),
-            ]
-        elif canonical == "anime":
-            queries = [
-                ("All Anime", "anime series", None),
-                ("Anime Movies", "anime movie", None),
-                ("Japanese Anime", "japanese anime", None),
-                ("European and American Anime", "western animation", None),
-                ("Age 7-12", "kids anime", None),
-                ("Dragon Ball", "dragon ball", None),
-                ("Naruto", "naruto", None),
-                ("One Piece", "one piece", None),
-            ]
-        else:
-            queries = [(name.capitalize(), canonical, None)]
+        def load():
+            canonical = name.lower().strip()
+            if canonical in ("movies", "movie"):
+                queries = [
+                    ("All", "trending movie", "movie"),
+                    ("Teen Romance", "teen romance movie", "movie"),
+                    ("Latest Movies", "latest movies", "movie"),
+                    ("Netflix Movies", "netflix movie", "movie"),
+                    ("Kenyan Movies", "kenyan movie", "movie"),
+                    ("Action", "action movie", "movie"),
+                    ("Comedy", "comedy movie", "movie"),
+                    ("Drama", "drama movie", "movie"),
+                ]
+            elif canonical in ("series", "tv", "tvshows"):
+                queries = [
+                    ("New Season & Episode", "new season", "series"),
+                    ("Teen Romance", "teen romance series", "series"),
+                    ("Kenyan Series", "kenyan series", "series"),
+                    ("NETFLIX", "netflix series", "series"),
+                    ("Prime Video", "prime video series", "series"),
+                    ("Disney+", "disney plus series", "series"),
+                    ("Action", "action series", "series"),
+                    ("Drama", "drama series", "series"),
+                ]
+            elif canonical == "kids":
+                queries = [
+                    ("All", "kids animation", None),
+                    ("Paw Patrol", "paw patrol", None),
+                    ("Cartoon Movies", "cartoon movie", None),
+                    ("Cartoon Series", "cartoon series", None),
+                    ("Pixar", "pixar", None),
+                    ("Disney Classics", "disney animation", None),
+                    ("Minion", "minions", None),
+                    ("Akili Kids", "akili kids", None),
+                ]
+            elif canonical == "anime":
+                queries = [
+                    ("All Anime", "anime series", None),
+                    ("Anime Movies", "anime movie", None),
+                    ("Japanese Anime", "japanese anime", None),
+                    ("European and American Anime", "western animation", None),
+                    ("Age 7-12", "kids anime", None),
+                    ("Dragon Ball", "dragon ball", None),
+                    ("Naruto", "naruto", None),
+                    ("One Piece", "one piece", None),
+                ]
+            else:
+                queries = [(name.capitalize(), canonical, None)]
 
-        def _is_clean(t: Title) -> bool:
-            title_str = (t.title or "").casefold()
-            genre_str = (" ".join(t.genres) if t.genres else "").casefold()
-            bad_keywords = [
-                "adult", "erotica", "savita", "porn", "sex", "orgasm",
-                "hentai", "uncensored", "ecchi", "seinen", "mature",
-                "official video", "music video", "audio song", "lyrics",
-                "kikuyu comedy", "full audio", "official audio"
-            ]
-            return not any(b in title_str or b in genre_str for b in bad_keywords)
+            def _is_clean(t: Title) -> bool:
+                title_str = (t.title or "").casefold()
+                genre_str = (" ".join(t.genres) if t.genres else "").casefold()
+                bad_keywords = [
+                    "adult", "erotica", "savita", "porn", "sex", "orgasm",
+                    "hentai", "uncensored", "ecchi", "seinen", "mature",
+                    "official video", "music video", "audio song", "lyrics",
+                    "kikuyu comedy", "full audio", "official audio"
+                ]
+                return not any(b in title_str or b in genre_str for b in bad_keywords)
 
-        sections = []
-        for title, kw, kind_filter in queries:
-            try:
-                res = self._api_search(kw, page)
-                items = [x for x in res.items if _is_clean(x)]
-                if kind_filter:
-                    items = [x for x in items if x.kind == kind_filter]
-                if items:
-                    sections.append(Section(title=title, kind="row", items=items))
-            except Exception:
-                pass
+            sections = []
+            for title, kw, kind_filter in queries:
+                try:
+                    res = self._api_search(kw, page)
+                    items = [x for x in res.items if _is_clean(x)]
+                    if kind_filter:
+                        items = [x for x in items if x.kind == kind_filter]
+                    if items:
+                        sections.append(Section(title=title, kind="row", items=items))
+                except Exception:
+                    pass
 
-        return Home(banners=[], sections=sections)
+            return Home(banners=[], sections=sections)
+
+        return self._cached(f"catalog_home:{name}:{page}", load)
 
     def catalog_filters(self, name: str) -> CatalogFilters:
         paths = {"series": "/web/tv-series", "animation": "/web/animated-series"}
