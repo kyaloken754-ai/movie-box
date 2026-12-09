@@ -219,34 +219,22 @@ class MovieBoxProvider:
             if canonical in ("movies", "movie"):
                 queries = [
                     ("All", "trending movie", "movie"),
-                    ("Teen Romance", "teen romance movie", "movie"),
                     ("Latest Movies", "latest movies", "movie"),
                     ("Netflix Movies", "netflix movie", "movie"),
                     ("Kenyan Movies", "kenyan movie", "movie"),
-                    ("Action", "action movie", "movie"),
-                    ("Comedy", "comedy movie", "movie"),
-                    ("Drama", "drama movie", "movie"),
                 ]
             elif canonical in ("series", "tv", "tvshows"):
                 queries = [
                     ("New Season & Episode", "new season", "series"),
-                    ("Teen Romance", "teen romance series", "series"),
-                    ("Kenyan Series", "kenyan series", "series"),
                     ("NETFLIX", "netflix series", "series"),
+                    ("Kenyan Series", "kenyan series", "series"),
                     ("Prime Video", "prime video series", "series"),
-                    ("Disney+", "disney plus series", "series"),
-                    ("Action", "action series", "series"),
-                    ("Drama", "drama series", "series"),
                 ]
             elif canonical == "kids":
                 queries = [
                     ("All", "kids animation", None),
                     ("Paw Patrol", "paw patrol", None),
-                    ("Cartoon Movies", "cartoon movie", None),
                     ("Cartoon Series", "cartoon series", None),
-                    ("Pixar", "pixar", None),
-                    ("Disney Classics", "disney animation", None),
-                    ("Minion", "minions", None),
                     ("Akili Kids", "akili kids", None),
                 ]
             elif canonical == "anime":
@@ -254,11 +242,7 @@ class MovieBoxProvider:
                     ("All Anime", "anime series", None),
                     ("Anime Movies", "anime movie", None),
                     ("Japanese Anime", "japanese anime", None),
-                    ("European and American Anime", "western animation", None),
-                    ("Age 7-12", "kids anime", None),
                     ("Dragon Ball", "dragon ball", None),
-                    ("Naruto", "naruto", None),
-                    ("One Piece", "one piece", None),
                 ]
             else:
                 queries = [(name.capitalize(), canonical, None)]
@@ -275,6 +259,7 @@ class MovieBoxProvider:
                 return not any(b in title_str or b in genre_str for b in bad_keywords)
 
             sections = []
+            all_fetched = []
             for title, kw, kind_filter in queries:
                 try:
                     res = self._api_search(kw, page)
@@ -283,8 +268,22 @@ class MovieBoxProvider:
                         items = [x for x in items if x.kind == kind_filter]
                     if items:
                         sections.append(Section(title=title, kind="row", items=items))
+                        all_fetched.extend(items)
                 except Exception:
                     pass
+
+            genre_map = {}
+            for item in all_fetched:
+                for g in item.genres:
+                    if g not in ("General", "Movie", "Series", "Film"):
+                        if g not in genre_map:
+                            genre_map[g] = []
+                        if not any(x.id == item.id for x in genre_map[g]):
+                            genre_map[g].append(item)
+
+            for g_name, g_items in genre_map.items():
+                if len(g_items) >= 2 and len(sections) < 10:
+                    sections.append(Section(title=f"{g_name}", kind="row", items=g_items))
 
             return Home(banners=[], sections=sections)
 
