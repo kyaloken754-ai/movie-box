@@ -210,88 +210,24 @@ def get_catalog(name: str, page: int = 1, genre: str = Query(default=""), _ = De
             target_kind = "movie"
             row_queries = [
                 ("All", "trending movie", 0),
-                ("Teen Romance", "teen romance movie", 0),
                 ("Latest Movies", "latest movies", 0),
-                ("All Cinema", "cinema movie", 0),
                 ("Netflix Movies", "netflix movie", 0),
                 ("Kenyan Movies", "kenyan movie", 0),
-                ("South Africa", "south african movie", 0),
-                ("Disney+ Movies", "disney plus movie", 0),
-                ("Paramount+ Movies", "paramount plus movie", 0),
-                ("Action", "action movie", 0),
-                ("Crime", "crime movie", 0),
-                ("Drama", "drama movie", 0),
-                ("Adventure", "adventure movie", 0),
-                ("Comedy", "comedy movie", 0),
-                ("Thriller", "thriller movie", 0),
-                ("Romance", "romance movie", 0),
-                ("Sci-Fi", "sci-fi movie", 0),
-                ("Documentary", "documentary movie", 0),
-                ("Horror", "horror movie", 0),
-                ("Fantasy", "fantasy movie", 0),
-                ("Family", "family movie", 0),
-                ("History", "history movie", 0),
-                ("Mystery", "mystery movie", 0),
-                ("War", "war movie", 0),
-                ("Biography", "biography movie", 0),
-                ("Western", "western movie", 0),
             ]
         elif canonical in ("series", "tv", "tvshows"):
             target_kind = "series"
             row_queries = [
                 ("New Season & Episode", "new season", 0),
-                ("Teen Romance", "teen romance series", 0),
-                ("Kenyan Series", "kenyan series", 0),
-                ("South Africa", "south african series", 0),
                 ("NETFLIX", "netflix series", 0),
+                ("Kenyan Series", "kenyan series", 0),
                 ("Prime Video", "prime video series", 0),
-                ("Disney+", "disney plus series", 0),
-                ("MAX", "hbo max series", 0),
-                ("Paramount+", "paramount plus series", 0),
-                ("Apple TV", "apple tv series", 0),
-                ("Hulu", "hulu series", 0),
-                ("Action", "action series", 0),
-                ("Adventure", "adventure series", 0),
-                ("Comedy", "comedy series", 0),
-                ("Crime", "crime series", 0),
-                ("Documentary", "documentary series", 0),
-                ("Drama", "drama series", 0),
-                ("Family", "family series", 0),
-                ("Fantasy", "fantasy series", 0),
-                ("History", "history series", 0),
-                ("Horror", "horror series", 0),
-                ("Mystery", "mystery series", 0),
-                ("Romance", "romance series", 0),
-                ("Thriller", "thriller series", 0),
-                ("War", "war series", 0),
-                ("Biography", "biography series", 0),
-                ("Sci-Fi", "sci-fi series", 0),
-                ("Reality TV", "reality tv", 0),
-                ("Sport", "sports series", 0),
-                ("Musical", "musical series", 0),
-                ("Western", "western series", 0),
-                ("All", "trending series", 0),
             ]
         elif canonical == "kids":
             target_kind = None
             row_queries = [
                 ("All", "kids animation", 0),
                 ("Paw Patrol", "paw patrol", 0),
-                ("Cartoon Movies", "cartoon movie", 0),
                 ("Cartoon Series", "cartoon series", 0),
-                ("Baby", "baby cartoon", 0),
-                ("Age 2-6", "toddler kids", 0),
-                ("Pixar", "pixar", 0),
-                ("DreamWorks", "dreamworks", 0),
-                ("Blue Sky Studios", "ice age blue sky", 0),
-                ("Illumination", "illumination animation", 0),
-                ("Disney's Full-length Animated Classics", "disney animation", 0),
-                ("Toys", "toy story", 0),
-                ("Kung Fu Panda", "kung fu panda", 0),
-                ("Cars", "cars animation", 0),
-                ("Frozen", "frozen disney", 0),
-                ("Minion", "minions", 0),
-                ("Peppa Pig", "peppa pig", 0),
                 ("Akili Kids", "akili kids", 0),
             ]
         elif canonical == "anime":
@@ -300,41 +236,40 @@ def get_catalog(name: str, page: int = 1, genre: str = Query(default=""), _ = De
                 ("All Anime", "anime series", 0),
                 ("Anime Movies", "anime movie", 0),
                 ("Japanese Anime", "japanese anime", 0),
-                ("European and American Anime", "western animation", 0),
-                ("Age 7-12", "kids anime", 0),
                 ("Dragon Ball", "dragon ball", 0),
-                ("Naruto", "naruto", 0),
-                ("One Piece", "one piece", 0),
             ]
         else:
             keyword = canonical if canonical != "animation" else "animation"
             row_queries = [(name.capitalize(), keyword, 0)]
 
-        tasks = [(title, query, sub_type, page, headers, target_kind) for title, query, sub_type in row_queries]
-
         sections = []
-        all_items = []
-        seen_ids = set()
-
-        with ThreadPoolExecutor(max_workers=10) as executor:
-            results = list(executor.map(_fetch_row_items, tasks))
-
-        for res in results:
+        all_fetched = []
+        for title, query, sub_type in row_queries:
+            res = _fetch_row_items((title, query, sub_type, page, headers, target_kind))
             if res:
-                title, sec_items = res
-                sections.append({"title": title, "items": sec_items})
-                for item in sec_items:
-                    sid = item.get("id")
-                    if sid and sid not in seen_ids:
-                        seen_ids.add(sid)
-                        all_items.append(item)
+                t_title, sec_items = res
+                sections.append({"title": t_title, "items": sec_items})
+                all_fetched.extend(sec_items)
+
+        genre_map = {}
+        for item in all_fetched:
+            for g in item.get("genres", []):
+                if g not in ("General", "Movie", "Series", "Film"):
+                    if g not in genre_map:
+                        genre_map[g] = []
+                    if not any(x.get("id") == item.get("id") for x in genre_map[g]):
+                        genre_map[g].append(item)
+
+        for g_name, g_items in genre_map.items():
+            if len(g_items) >= 2 and len(sections) < 10:
+                sections.append({"title": f"{g_name}", "items": g_items})
 
         return {
             "banners": [],
             "sections": sections
         }
-    except Exception as e:
-        return {"error": str(e), "banners": [], "sections": []}
+    except Exception:
+        return {"banners": [], "sections": []}
 
 @app.get("/v1/search")
 def get_search(q: str = Query(...), page: int = 1, _ = Depends(verify_token)):
